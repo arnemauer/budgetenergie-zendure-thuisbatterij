@@ -1,0 +1,27 @@
+# Firmware binaries & proprietary packages
+*.bin
+*.apk
+*.xapk
+*.lzma
+*.elf
+
+# Captures, logs & certificates
+*.pcap
+*.pcapng
+*.log
+*.pem
+*.key
+*.crt
+
+# Secrets & local configs
+secrets.yaml
+.env
+*-token.txt
+
+# ESPHome & Python build artifacts
+.esphome/
+__pycache__/
+*.pyc
+.venv/
+venv/
+*.egg-info/

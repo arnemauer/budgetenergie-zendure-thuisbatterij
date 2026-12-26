@@ -1,0 +1,204 @@
+substitutions:
+  name: p1-homewizard-emu
+  # Kies een unieke 12-tekens hex serial (bijv. het MAC-adres van je ESP32 zonder dubbele punten)
+  hw_serial: "aabbccddeeff"
+
+esphome:
+  name: ${name}
+  friendly_name: "P1 HomeWizard Emulator"
+
+# Hardware: Smart Gateways P1 Meter (ESP32-D0WD-V3 + CP2102 USB-C)
+# Voor een andere chip (bijv. ESP8266 / SlimmeLezer) pas esp32/uart aan.
+esp32:
+  board: esp32dev
+  framework:
+    type: esp-idf
+    advanced:
+      minimum_chip_revision: "3.1"
+
+logger:
+
+api:
+  # Voorkom 15-minuten herstart als Home Assistant (nog) niet gekoppeld is
+  reboot_timeout: 0s
+
+ota:
+  - platform: esphome
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  # Aanrader: geef de P1-meter een vast IP-adres (DHCP-lease) in hetzelfde subnet als je Zendure batterij.
+
+# mDNS-advertentie waarmee de Zendure-app de meter lokaal als HomeWizard P1 (HWE-P1) vindt
+mdns:
+  services:
+    - service: "_hwenergy"
+      protocol: "_tcp"
+      port: 80
+      txt:
+        api_enabled: "1"
+        path: "/api/v1"
+        product_name: "P1 Meter"
+        product_type: "HWE-P1"
+        serial: "${hw_serial}"
+
+external_components:
+  - source:
+      type: local
+      path: components
+    components: [homewizard_p1_emu]
+
+# Normale ESPHome webinterface op http://<P1-IP>/ (draait samen met /api en /api/v1/data op poort 80)
+web_server:
+  port: 80
+  version: 3
+
+# Smart Gateways ESP32 P1 UART (GPIO18, inverted: true, 115200 baud = DSMR 4/5)
+# Gebruik je een oudere DSMR 2/3 meter? Zet baud_rate dan op 9600 (7E1).
+uart:
+  id: uart_bus
+  rx_pin:
+    number: GPIO18
+    inverted: true
+  baud_rate: 115200
+  data_bits: 8
+  parity: NONE
+  stop_bits: 1
+  rx_buffer_size: 3000
+
+# Status-LED op GPIO2 en drukknop op GPIO0 (Smart Gateways ESP32 PCB)
+status_led:
+  pin: GPIO2
+
+binary_sensor:
+  - platform: gpio
+    name: "Setup Button"
+    pin:
+      number: GPIO0
+      inverted: true
+      mode:
+        input: true
+        pullup: true
+
+dsmr:
+  id: dsmr_instance
+  uart_id: uart_bus
+  max_telegram_length: 3000
+  receive_timeout: 500ms
+
+sensor:
+  # --- Ruwe DSMR-sensoren uit de slimme meter ---
+  - platform: dsmr
+    energy_delivered_tariff1:
+      id: dsmr_imp_t1
+      name: "Energy Import T1"
+    energy_delivered_tariff2:
+      id: dsmr_imp_t2
+      name: "Energy Import T2"
+    energy_returned_tariff1:
+      id: dsmr_exp_t1
+      name: "Energy Export T1"
+    energy_returned_tariff2:
+      id: dsmr_exp_t2
+      name: "Energy Export T2"
+    power_delivered:
+      id: dsmr_p_del
+      name: "Power Delivered"
+    power_returned:
+      id: dsmr_p_ret
+      name: "Power Returned"
+    power_delivered_l1:
+      id: dsmr_p_del_l1
+      internal: true
+    power_returned_l1:
+      id: dsmr_p_ret_l1
+      internal: true
+    power_delivered_l2:
+      id: dsmr_p_del_l2
+      internal: true
+    power_returned_l2:
+      id: dsmr_p_ret_l2
+      internal: true
+    power_delivered_l3:
+      id: dsmr_p_del_l3
+      internal: true
+    power_returned_l3:
+      id: dsmr_p_ret_l3
+      internal: true
+    voltage_l1:
+      id: dsmr_v_l1
+      name: "Voltage L1"
+    voltage_l2:
+      id: dsmr_v_l2
+      name: "Voltage L2"
+    voltage_l3:
+      id: dsmr_v_l3
+      name: "Voltage L3"
+    current_l1:
+      id: dsmr_c_l1
+      name: "Current L1"
+    current_l2:
+      id: dsmr_c_l2
+      name: "Current L2"
+    current_l3:
+      id: dsmr_c_l3
+      name: "Current L3"
+
+  # --- Netto vermogen in Watt (positief = afname, negatief = teruglevering) ---
+  - platform: template
+    id: net_power_w
+    name: "Net Active Power"
+    unit_of_measurement: W
+    update_interval: 1s
+    lambda: |-
+      float del = id(dsmr_p_del).has_state() ? id(dsmr_p_del).state : 0.0f;
+      float ret = id(dsmr_p_ret).has_state() ? id(dsmr_p_ret).state : 0.0f;
+      return (del - ret) * 1000.0f;
+
+  - platform: template
+    id: net_power_l1_w
+    internal: true
+    update_interval: 1s
+    lambda: |-
+      float del = id(dsmr_p_del_l1).has_state() ? id(dsmr_p_del_l1).state : 0.0f;
+      float ret = id(dsmr_p_ret_l1).has_state() ? id(dsmr_p_ret_l1).state : 0.0f;
+      return (del - ret) * 1000.0f;
+
+  - platform: template
+    id: net_power_l2_w
+    internal: true
+    update_interval: 1s
+    lambda: |-
+      float del = id(dsmr_p_del_l2).has_state() ? id(dsmr_p_del_l2).state : 0.0f;
+      float ret = id(dsmr_p_ret_l2).has_state() ? id(dsmr_p_ret_l2).state : 0.0f;
+      return (del - ret) * 1000.0f;
+
+  - platform: template
+    id: net_power_l3_w
+    internal: true
+    update_interval: 1s
+    lambda: |-
+      float del = id(dsmr_p_del_l3).has_state() ? id(dsmr_p_del_l3).state : 0.0f;
+      float ret = id(dsmr_p_ret_l3).has_state() ? id(dsmr_p_ret_l3).state : 0.0f;
+      return (del - ret) * 1000.0f;
+
+# HomeWizard P1 Local API v1 emulator (serveert GET /api en GET /api/v1/data)
+homewizard_p1_emu:
+  serial: "${hw_serial}"
+  product_name: "P1 Meter"
+  firmware_version: "5.18"
+  active_power: net_power_w
+  active_power_l1: net_power_l1_w
+  active_power_l2: net_power_l2_w
+  active_power_l3: net_power_l3_w
+  voltage_l1: dsmr_v_l1
+  voltage_l2: dsmr_v_l2
+  voltage_l3: dsmr_v_l3
+  current_l1: dsmr_c_l1
+  current_l2: dsmr_c_l2
+  current_l3: dsmr_c_l3
+  total_power_import_t1: dsmr_imp_t1
+  total_power_import_t2: dsmr_imp_t2
+  total_power_export_t1: dsmr_exp_t1
+  total_power_export_t2: dsmr_exp_t2
