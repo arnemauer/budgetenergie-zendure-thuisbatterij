@@ -115,6 +115,9 @@ De groene Budget Thuis P1-dongle is een **Smart Gateways ESP32 P1-meter** (`ESP3
    - `http://<P1-IP>/api` → `{"product_type":"HWE-P1",...,"api_version":"v1"}`
    - `http://<P1-IP>/api/v1/data` → live 1-fase / 3-fase vermogens (`active_power_w`: positief = afname, negatief = teruglevering)
 
+> [!WARNING]
+> **DSMR 5.5 voeding/opstartprobleem:** Uit de praktijk blijkt dat deze Smart Gateways ESP32 P1-dongle op sommige slimme meters met **DSMR 5.5** niet opstart (ook al werken andere P1-meters op diezelfde meter vlekkeloos). Sluit in dat geval een aparte **5V USB-C voeding** aan op de dongle (of gebruik een andere P1-meter die wel opstart op jouw slimme meter).
+
 ---
 
 ### Stap 5 — De P1-meter koppelen in Zendure (eerst HEMS activeren!)

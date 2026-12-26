@@ -14,3 +14,6 @@ Zie [`../docs/p1-meter-esphome.md`](../docs/p1-meter-esphome.md) voor de volledi
    ```bash
    uv run --python 3.12 --with esphome esphome run homewizard_p1_emu.yaml --device <COM-POORT>
    ```
+
+> [!WARNING]
+> **DSMR 5.5 opmerking:** Deze P1-dongle start in de praktijk niet altijd op wanneer hij aangesloten wordt op een slimme meter met **DSMR 5.5**, terwijl andere P1-meters op diezelfde meter wel vlekkeloos werken. Probeer in dat geval externe **5V USB-C voeding** op de dongle.

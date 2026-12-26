@@ -61,6 +61,9 @@ uv run --python 3.12 --with esphome esphome run homewizard_p1_emu.yaml --device 
    - `http://<P1-IP>/api` → controleer `"product_type":"HWE-P1"` en `"api_version":"v1"`.
    - `http://<P1-IP>/api/v1/data` → controleer actuele `active_power_w` (positief = afname, negatief = teruglevering).
 
+> [!WARNING]
+> **Let op bij slimme meters met DSMR 5.5:** In de praktijk is gebleken dat deze Smart Gateways ESP32 P1-dongle op een slimme meter met **DSMR 5.5** soms **niet opstart**, terwijl andere P1-meters op diezelfde slimme meter vlekkeloos werken. Gebruik in dat geval een externe **5V USB-C voeding** op de dongle (of een ander P1-bordje).
+
 ---
 
 ## 4. Koppelen in de Zendure-app (eerst HEMS activeren!)
